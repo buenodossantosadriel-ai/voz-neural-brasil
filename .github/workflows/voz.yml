@@ -1,0 +1,44 @@
+name: Gerar voz neural
+on:
+  push:
+    paths:
+      - '.github/workflows/voz.yml'
+  workflow_dispatch:
+    inputs:
+      texto:
+        description: Texto da narração (público)
+        required: true
+        type: string
+      voz:
+        description: Voz
+        type: choice
+        options:
+          - pm_alex
+          - pf_dora
+          - pm_santa
+        default: pm_alex
+permissions:
+  contents: read
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg libsndfile1
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro==0.9.4 soundfile
+      - run: python gerar.py
+        env:
+          TEXTO: ${{ inputs.texto }}
+          VOZ: ${{ inputs.voz }}
+      - run: ffmpeg -y -i narracao.wav -codec:a libmp3lame -q:a 2 narracao.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narracao
+          path: narracao.*
+          retention-days: 3
