@@ -1,0 +1,31 @@
+name: Story comercial
+on:
+  push:
+    paths:
+      - '.github/workflows/story.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg libsndfile1
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro==0.9.4 soundfile
+      - run: python gerar.py
+        env:
+          TEXTO: "Você tem uma empresa e quer vender mais? Desenvolvo sites, aplicativos e automações inteligentes para o seu negócio. Transforme sua empresa com tecnologia. Me chame no Direct e solicite seu orçamento!"
+          VOZ: pm_alex
+      - run: ffmpeg -y -i narracao.wav -codec:a libmp3lame -q:a 2 narracao.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story-narracao
+          path: narracao.*
+          retention-days: 3
